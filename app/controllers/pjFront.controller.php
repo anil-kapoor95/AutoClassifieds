@@ -17,18 +17,37 @@ class pjFront extends pjAppController
 		$this->setLayout('pjActionFront');
 	}
 	
-	public function afterFilter()
+	public static function isValidTheme($theme)
 	{
-		$theme = $this->option_arr['o_theme'];
-		if(isset($_SESSION[$this->defaultTheme]))
+		return is_string($theme) && preg_match('/^theme([1-9]|1[01])$/', $theme) === 1;
+	}
+	
+	public function getActiveTheme()
+	{
+		$theme = isset($this->option_arr['o_theme']) ? $this->option_arr['o_theme'] : 'theme1';
+		if(isset($_SESSION[$this->defaultTheme]) && self::isValidTheme($_SESSION[$this->defaultTheme]))
 		{
 			$theme = $_SESSION[$this->defaultTheme];
 		}
+		return self::isValidTheme($theme) ? $theme : 'theme1';
+	}
+	
+	public function getTemplateDir()
+	{
+		return PJ_TEMPLATE_SCRIPT_PATH . ($this->getActiveTheme() == 'theme11' ? 'theme11/' : '');
+	}
+	
+	public function afterFilter()
+	{
+		$theme = $this->getActiveTheme();
 		$dm = new pjDependencyManager(PJ_INSTALL_PATH, PJ_THIRD_PARTY_PATH);
 		$dm->load(PJ_CONFIG_PATH . 'dependencies.php')->resolve();
 		$this->appendCss('pj.bootstrap.min.css', PJ_FRAMEWORK_LIBS_PATH . 'pj/css/');
 		$this->appendCss('jquery-ui.css', PJ_INSTALL_URL . preg_replace('|^' . PJ_INSTALL_PATH . '|', '', $dm->getPath('pj_jquery_slider')), true);
-		$this->appendCss('style.css', PJ_TEMPLATE_PATH . 'default/css/');
+		if($theme != 'theme11')
+		{
+			$this->appendCss('style.css', PJ_TEMPLATE_PATH . 'default/css/');
+		}
 		$this->appendCss($theme . '.css', PJ_TEMPLATE_PATH . 'default/css/');
 		
 	}
@@ -60,8 +79,8 @@ class pjFront extends pjAppController
 		}
 		if(isset($_GET['theme']))
 		{
-			$theme = pjObject::escapeString($_GET['theme']);
-			if(!empty($theme))
+			$theme = $_GET['theme'];
+			if(self::isValidTheme($theme))
 			{
 				$_SESSION[$this->defaultTheme] = $theme;
 			}

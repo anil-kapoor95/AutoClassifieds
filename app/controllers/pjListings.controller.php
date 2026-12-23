@@ -11,7 +11,7 @@ class pjListings extends pjFront
 	
 	public function pjActionIndex()
 	{
-		pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=".$_GET['controller']."&action=pjActionCars");
+		pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjListings&action=pjActionCars" . (isset($_GET['iframe']) ? '&iframe' : ''));
 		if ($this->option_arr['o_seo_url'] == 'No')
 		{
 			pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=".$_GET['controller']."&action=pjActionCars");
@@ -42,7 +42,7 @@ class pjListings extends pjFront
 							LEFT OUTER JOIN " . pjMultiLangModel::factory()->getTable() . " AS TM ON TM.foreign_id = TE.id AND TM.model = 'pjExtra' AND TM.locale = '".$this->getLocaleId()."' AND TM.field = 'name'
 							WHERE TLE.listing_id=t1.id) as extras";
 		$arr = $pjListingModel
-			->select(sprintf("t1.id, t1.listing_refid, t3.content AS listing_title, t4.content AS listing_description, t1.listing_month, t1.listing_year, t1.listing_mileage, t1.expire, t1.status, t1.owner_id, t1.listing_price, t6.content as model, t8.content as make,
+			->select(sprintf("t1.id, t1.listing_refid, t3.content AS listing_title, t4.content AS listing_description, t1.listing_month, t1.listing_year, t1.listing_mileage, t1.expire, t1.status, t1.owner_id, t1.listing_price, t1.is_featured, t1.car_type, t1.listing_power, t2.address_city, t2.address_state, t6.content as model, t8.content as make,
 				(SELECT `small_path` FROM `%s` WHERE foreign_id = t1.id ORDER BY `sort` ASC LIMIT 1) AS `image`,
 				(SELECT `medium_path` FROM `%s` WHERE foreign_id = t1.id ORDER BY `sort` ASC LIMIT 1) AS `medium_image`,
 				$sub_query", pjGalleryModel::factory()->getTable(), pjGalleryModel::factory()->getTable()))
@@ -213,7 +213,7 @@ class pjListings extends pjFront
 							LEFT OUTER JOIN " . pjMultiLangModel::factory()->getTable() . " AS TM ON TM.foreign_id = TE.id AND TM.model = 'pjExtra' AND TM.locale = '".$this->getLocaleId()."' AND TM.field = 'name'
 							WHERE TLE.listing_id=t1.id) as extras";
 		
-		$arr = $pjListingModel->select(sprintf("t1.id, t1.listing_refid, t3.content AS listing_title, t4.content AS listing_description, t1.listing_month, t1.listing_year, t1.listing_mileage, t1.expire, t1.status, t1.owner_id, t1.listing_price, t6.content as model, t8.content as make, 
+		$arr = $pjListingModel->select(sprintf("t1.id, t1.listing_refid, t3.content AS listing_title, t4.content AS listing_description, t1.listing_month, t1.listing_year, t1.listing_mileage, t1.expire, t1.status, t1.owner_id, t1.listing_price, t1.is_featured, t1.car_type, t1.listing_power, t2.address_city, t2.address_state, t6.content as model, t8.content as make, 
 				(SELECT `small_path` FROM `%s` WHERE foreign_id = t1.id ORDER BY `sort` ASC LIMIT 1) AS `image`, 
 				(SELECT `medium_path` FROM `%s` WHERE foreign_id = t1.id ORDER BY `sort` ASC LIMIT 1) AS `medium_image`,
 				$sub_query", pjGalleryModel::factory()->getTable(), pjGalleryModel::factory()->getTable()))
@@ -765,18 +765,13 @@ class pjListings extends pjFront
 		$this->setAjax(true);
 		if ($this->isXHR())
 		{
-			$id = $_GET['id'];
-			$id_arr = array();
-			if(isset($_SESSION[$this->compareList]))
+			$id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+			$id_arr = (isset($_SESSION[$this->compareList]) && is_array($_SESSION[$this->compareList])) ? array_map('intval', $_SESSION[$this->compareList]) : array();
+			if ($id > 0 && !in_array($id, $id_arr, true))
 			{
-				$id_arr = $_SESSION[$this->compareList];
-				if(!in_array($id, $id_arr)){
-					$id_arr[] = $id;
-				}
-			}else{
 				$id_arr[] = $id;
 			}
-			$_SESSION[$this->compareList] = $id_arr;
+			$_SESSION[$this->compareList] = array_values(array_unique($id_arr));
 			echo count($_SESSION[$this->compareList]);
 			
 			exit;
@@ -788,15 +783,19 @@ class pjListings extends pjFront
 		$this->setAjax(true);
 		if ($this->isXHR())
 		{
-			$id_arr = array();		
-			if(isset($_SESSION[$this->compareList]))
+			$id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+			$id_arr = array();
+			if (isset($_SESSION[$this->compareList]) && is_array($_SESSION[$this->compareList]))
 			{
-				$id_arr = $_SESSION[$this->compareList];
-				$id_arr = array_diff($id_arr, array($_GET['id']));
-				$id_arr = array_values($id_arr);
+				$id_arr = array_values(array_diff(array_map('intval', $_SESSION[$this->compareList]), array($id)));
+			}
+			if (empty($id_arr))
+			{
+				unset($_SESSION[$this->compareList]);
+			} else {
 				$_SESSION[$this->compareList] = $id_arr;
-			}			
-			echo count($_SESSION[$this->compareList]);
+			}
+			echo count($id_arr);
 			
 			exit;
 		}
@@ -827,7 +826,8 @@ class pjListings extends pjFront
 		
 		if(!empty($_SESSION[$this->compareList]))
 		{
-			$id_str = join(',', $_SESSION[$this->compareList]);
+			$session_ids = array_values(array_unique(array_filter(array_map('intval', (array) $_SESSION[$this->compareList]))));
+			$id_str = join(',', $session_ids);
 			
 			$pjListingModel->join('pjUser', 't2.id=t1.owner_id', 'left outer')
 				->join('pjMultiLang', "t3.model='pjListing' AND t3.foreign_id=t1.id AND t3.field='title' AND t3.locale='".$this->getLocaleId()."'", 'left')
@@ -852,11 +852,32 @@ class pjListings extends pjFront
 													t9.address_content, t9.address_city, t9.address_state, 
 													t13.content as country_title,
 													t3.content AS listing_title, t4.content as listing_description,
-													t10.content AS meta_title, t11.content AS meta_keywords, t12.content AS meta_description, $sub_query"))
+													t10.content AS meta_title, t11.content AS meta_keywords, t12.content AS meta_description, (SELECT `medium_path` FROM `" . pjGalleryModel::factory()->getTable() . "` WHERE foreign_id = t1.id ORDER BY `sort` ASC LIMIT 1) AS `medium_image`, $sub_query"))
 					->where("t1.id IN($id_str)")
 					->where("(t1.status = 'T' OR (t1.status = 'E' AND t1.expire >= CURDATE()))")
 					->findAll()
 					->getData();
+			
+			// keep the order the visitor added the cars in, and drop ids that are no longer available
+			$by_id = array();
+			foreach ($arr as $row)
+			{
+				$by_id[(int) $row['id']] = $row;
+			}
+			$arr = array();
+			$kept = array();
+			foreach ($session_ids as $sid)
+			{
+				if (isset($by_id[$sid]))
+				{
+					$arr[] = $by_id[$sid];
+					$kept[] = $sid;
+				}
+			}
+			if (count($kept) != count($session_ids))
+			{
+				$_SESSION[$this->compareList] = $kept;
+			}
 		}	
 		$feature_arr = pjFeatureModel::factory()->select('t1.*, t2.content AS name')
 					->join('pjMultiLang', "t2.model='pjFeature' AND t2.foreign_id=t1.id AND t2.field='name' AND t2.locale='".$this->getLocaleId()."'", 'left')

@@ -261,15 +261,88 @@ class pjAdminOptions extends pjAdmin
 	{
 		$this->setAjax(true);
 	
-		if ($this->isXHR())
+		if ($this->isXHR() && $this->isLoged() && $this->isAdmin())
 		{
-			pjOptionModel::factory()
-				->where('foreign_id', $this->getForeignId())
-				->where('`key`', 'o_theme')
-				->limit(1)
-				->modifyAll(array('value' => 'theme1|theme2|theme3|theme4|theme5|theme6|theme7|theme8|theme9|theme10::theme' . $_GET['theme']));
-	
+			$theme = isset($_GET['theme']) ? (int) $_GET['theme'] : 0;
+			if ($theme >= 1 && $theme <= 11)
+			{
+				$list = array();
+				for ($i = 1; $i <= 11; $i++)
+				{
+					$list[] = 'theme' . $i;
+				}
+				pjOptionModel::factory()
+					->where('foreign_id', $this->getForeignId())
+					->where('`key`', 'o_theme')
+					->limit(1)
+					->modifyAll(array('value' => join('|', $list) . '::theme' . $theme));
+			}
+			$this->set('option_arr', pjOptionModel::factory()->getPairs($this->getForeignId()));
 		}
+	}
+	
+	public static function getTheme11Defaults()
+	{
+		return array(
+			'coral' => array('header' => '#2b2230', 'page' => '#fff5f0', 'card' => '#ffffff', 'heading' => '#2b2230', 'body' => '#6f6577', 'accent' => '#d9472f', 'button' => '#e8563f', 'button_hover' => '#c9412c', 'active' => '#ffb347', 'inactive' => '#f6e3da'),
+			'navy' => array('header' => '#12304d', 'page' => '#f2f4f7', 'card' => '#ffffff', 'heading' => '#0f2a43', 'body' => '#5a6a7a', 'accent' => '#a06a10', 'button' => '#1b4a73', 'button_hover' => '#12365a', 'active' => '#d9a441', 'inactive' => '#dbe3ec'),
+			'ocean' => array('header' => '#0a4f5c', 'page' => '#eef8f9', 'card' => '#ffffff', 'heading' => '#10343c', 'body' => '#587077', 'accent' => '#0b7285', 'button' => '#0b7285', 'button_hover' => '#095a69', 'active' => '#38d9a9', 'inactive' => '#d3eaed'),
+			'royal' => array('header' => '#2d1f5e', 'page' => '#f5f2ff', 'card' => '#ffffff', 'heading' => '#241a45', 'body' => '#6a6486', 'accent' => '#5f3dc4', 'button' => '#5f3dc4', 'button_hover' => '#4a2fa0', 'active' => '#fcc419', 'inactive' => '#e3dcf7'),
+			'emerald' => array('header' => '#14532d', 'page' => '#f2faf4', 'card' => '#ffffff', 'heading' => '#17301d', 'body' => '#5d7263', 'accent' => '#2b8a3e', 'button' => '#2b8a3e', 'button_hover' => '#206b30', 'active' => '#fab005', 'inactive' => '#d8ecdc'),
+			'estate' => array('header' => '#22493b', 'page' => '#f2f4ef', 'card' => '#ffffff', 'heading' => '#1a2f2a', 'body' => '#5d6f67', 'accent' => '#2f6b52', 'button' => '#366955', 'button_hover' => '#2a5443', 'active' => '#d9a441', 'inactive' => '#dfe8e1'),
+			'graphite' => array('header' => '#0c0f14', 'page' => '#12161b', 'card' => '#1b2129', 'heading' => '#f2f4f8', 'body' => '#9aa6b5', 'accent' => '#7aa5dc', 'button' => '#4e80bf', 'button_hover' => '#3d6aa3', 'active' => '#7aa5dc', 'inactive' => '#272f3a'),
+			'plum' => array('header' => '#36204a', 'page' => '#f5f1f6', 'card' => '#ffffff', 'heading' => '#2a183e', 'body' => '#6b5f78', 'accent' => '#b76e79', 'button' => '#643c86', 'button_hover' => '#4e2d6b', 'active' => '#e8b4a0', 'inactive' => '#e8dcee'),
+			'teal' => array('header' => '#234e5a', 'page' => '#f0f5f5', 'card' => '#ffffff', 'heading' => '#19353f', 'body' => '#5a7078', 'accent' => '#1f7a8c', 'button' => '#30697a', 'button_hover' => '#245563', 'active' => '#e9b44c', 'inactive' => '#d6e6e8'),
+			'terracotta' => array('header' => '#713323', 'page' => '#f6f1eb', 'card' => '#fffdf9', 'heading' => '#371c14', 'body' => '#7a6a60', 'accent' => '#90402a', 'button' => '#90402a', 'button_hover' => '#70301f', 'active' => '#e2a65b', 'inactive' => '#ecdccd'),
+			'indigo' => array('header' => '#242675', 'page' => '#f0f1f9', 'card' => '#ffffff', 'heading' => '#1a1c4c', 'body' => '#5f6288', 'accent' => '#3036a9', 'button' => '#3036a9', 'button_hover' => '#232888', 'active' => '#f5c542', 'inactive' => '#dcdef2'),
+			'slate' => array('header' => '#313a44', 'page' => '#f3f3f1', 'card' => '#ffffff', 'heading' => '#242b32', 'body' => '#666d74', 'accent' => '#a85923', 'button' => '#a85923', 'button_hover' => '#874519', 'active' => '#e8a54b', 'inactive' => '#e2e4e2')
+		);
+	}
+	
+	public function pjActionSaveTheme11()
+	{
+		$this->setAjax(true);
+		
+		if ($this->isXHR() && $this->isLoged() && $this->isAdmin() && strtoupper(@$_SERVER['REQUEST_METHOD']) === 'POST')
+		{
+			$pjOptionModel = pjOptionModel::factory();
+			$rows = $pjOptionModel->where('foreign_id', $this->getForeignId())->where('t1.key LIKE', 'o_t11_%')->findAll()->getData();
+			$current = array();
+			foreach ($rows as $row)
+			{
+				$current[$row['key']] = $row;
+			}
+			$updates = array();
+			$colours = array('header', 'page', 'card', 'heading', 'body', 'accent', 'button', 'button_hover', 'active', 'inactive');
+			foreach ($colours as $c)
+			{
+				if (isset($_POST['t11_' . $c]) && is_string($_POST['t11_' . $c]) && preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['t11_' . $c]) && isset($current['o_t11_' . $c]))
+				{
+					$updates['o_t11_' . $c] = strtolower($_POST['t11_' . $c]);
+				}
+			}
+			foreach (array('palette', 'font', 'btn_shape', 'card_corners', 'image_fit', 'border_width') as $e)
+			{
+				if (isset($_POST['t11_' . $e]) && is_string($_POST['t11_' . $e]) && isset($current['o_t11_' . $e]))
+				{
+					list($list, ) = explode('::', $current['o_t11_' . $e]['value']);
+					if (in_array($_POST['t11_' . $e], explode('|', $list), true))
+					{
+						$updates['o_t11_' . $e] = $list . '::' . $_POST['t11_' . $e];
+					}
+				}
+			}
+			foreach ($updates as $key => $value)
+			{
+				pjOptionModel::factory()
+					->where('foreign_id', $this->getForeignId())
+					->where('`key`', $key)
+					->limit(1)
+					->modifyAll(array('value' => $value));
+			}
+			pjAppController::jsonResponse(array('status' => 'OK', 'text' => __('lblT11Saved', true)));
+		}
+		pjAppController::jsonResponse(array('status' => 'ERR', 'text' => __('lblT11SaveError', true)));
 	}
 }
 ?>
