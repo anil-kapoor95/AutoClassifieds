@@ -572,6 +572,110 @@ class pjAdminListings extends pjAdmin
 	    }
 	}
 	
+	/**
+	 * Start a Stripe Checkout for one listing extension (POST + CSRF token).
+	 */
+	public function pjActionStripeCheckout()
+	{
+		$this->checkLogin();
+		
+		if (!($this->isAdmin() || $this->isEditor() || $this->isOwner()))
+		{
+			$this->set('status', 2);
+			return;
+		}
+		$id = isset($_POST['id']) ? (int) $_POST['id'] : 0;
+		$back = $_SERVER['PHP_SELF'] . "?controller=pjAdminListings&action=pjActionPayment&id=" . $id;
+		
+		if (strtoupper(@$_SERVER['REQUEST_METHOD']) !== 'POST' || !isset($_POST['stripe_pay']))
+		{
+			pjUtil::redirect($back . "&stripe=error");
+		}
+		if (!pjStripe::isEnabled($this->option_arr))
+		{
+			pjUtil::redirect($back . "&stripe=disabled");
+		}
+		$listing_arr = pjListingModel::factory()
+			->select('t1.*, t2.content AS listing_title')
+			->join('pjMultiLang', "t2.model='pjListing' AND t2.foreign_id=t1.id AND t2.field='title' AND t2.locale='".$this->getLocaleId()."'", 'left')
+			->find($id)->getData();
+		if (count($listing_arr) === 0)
+		{
+			pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminListings&action=pjActionIndex&err=AL08");
+		}
+		if ($this->isOwner() && $listing_arr['owner_id'] != $this->getUserId())
+		{
+			pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminListings&action=pjActionIndex&err=AL11");
+		}
+		$period_arr = pjPeriodModel::factory()->find(isset($_POST['period_id']) ? (int) $_POST['period_id'] : 0)->getData();
+		if (count($period_arr) === 0 || (int) $period_arr['days'] <= 0 || (float) $period_arr['price'] <= 0)
+		{
+			pjUtil::redirect($back . "&stripe=error");
+		}
+		
+		$title = __('listing_payment_period', true) . ' (#' . $period_arr['id'] . '): ' . $period_arr['days'] . ' ' . __('o_days', true);
+		if (!empty($listing_arr['listing_title']))
+		{
+			$title = strip_tags($listing_arr['listing_title']) . ' - ' . $title;
+		}
+		$user_arr = pjUserModel::factory()->find($this->getUserId())->getData();
+		$base = PJ_INSTALL_URL . "index.php?controller=pjAdminListings&action=pjActionStripeReturn";
+		$res = pjStripe::createCheckout(
+			$this->option_arr,
+			$listing_arr,
+			$period_arr,
+			$title,
+			$base . "&session_id={CHECKOUT_SESSION_ID}",
+			PJ_INSTALL_URL . "index.php?controller=pjAdminListings&action=pjActionPayment&id=" . $id . "&stripe=cancel",
+			isset($user_arr['email']) ? $user_arr['email'] : null
+		);
+		if (!$res['ok'] || empty($res['data']['url']))
+		{
+			$this->log('Stripe checkout failed: ' . $res['error']);
+			pjUtil::redirect($back . "&stripe=error");
+		}
+		header("Location: " . $res['data']['url'], true, 303);
+		exit;
+	}
+	
+	/**
+	 * Customer comes back from Stripe. Never trust the URL: ask Stripe about the session.
+	 */
+	public function pjActionStripeReturn()
+	{
+		$this->checkLogin();
+		
+		if (!($this->isAdmin() || $this->isEditor() || $this->isOwner()))
+		{
+			$this->set('status', 2);
+			return;
+		}
+		$index = $_SERVER['PHP_SELF'] . "?controller=pjAdminListings&action=pjActionIndex";
+		$sid = isset($_GET['session_id']) ? (string) $_GET['session_id'] : '';
+		if (!preg_match('/^cs_(test|live)_[A-Za-z0-9]+$/', $sid) || !pjStripe::isEnabled($this->option_arr))
+		{
+			pjUtil::redirect($index);
+		}
+		$res = pjStripe::request($this->option_arr['o_stripe_secret_key'], 'GET', 'checkout/sessions/' . $sid);
+		if (!$res['ok'])
+		{
+			$this->log('Stripe return: cannot retrieve session: ' . $res['error']);
+			pjUtil::redirect($index . "&stripe=error");
+		}
+		$session = $res['data'];
+		$listing_id = isset($session['metadata']['listing_id']) ? (int) $session['metadata']['listing_id'] : 0;
+		$listing_arr = pjListingModel::factory()->find($listing_id)->getData();
+		if (count($listing_arr) === 0 || ($this->isOwner() && $listing_arr['owner_id'] != $this->getUserId()))
+		{
+			pjUtil::redirect($index . "&stripe=error");
+		}
+		$self = $this;
+		$status = pjStripe::fulfill($session, $this->option_arr, function ($msg) use ($self) { $self->log($msg); });
+		$map = array('ok' => 'ok', 'duplicate' => 'ok', 'pending' => 'pending', 'unpaid' => 'cancel', 'mismatch' => 'mismatch');
+		$flag = isset($map[$status]) ? $map[$status] : 'error';
+		pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminListings&action=pjActionPayment&id=" . $listing_id . "&stripe=" . $flag);
+	}
+	
 	public function pjActionDeleteListing()
 	{
 		$this->setAjax(true);

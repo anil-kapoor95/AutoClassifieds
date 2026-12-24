@@ -54,7 +54,7 @@ if (!defined("PJ_TEMPLATE_SCRIPT_PATH")) define("PJ_TEMPLATE_SCRIPT_PATH", "defa
 if (!defined("PJ_TEMPLATE_WEBSITE_PATH")) define("PJ_TEMPLATE_WEBSITE_PATH", "website/");
 
 if (!defined("PJ_SCRIPT_ID")) define("PJ_SCRIPT_ID", "78");
-if (!defined("PJ_SCRIPT_VERSION")) define("PJ_SCRIPT_VERSION", "4.1");
+if (!defined("PJ_SCRIPT_VERSION")) define("PJ_SCRIPT_VERSION", "5.0");
 if (!defined("PJ_SCRIPT_BUILD")) define("PJ_SCRIPT_BUILD", "4.0.0");
 if (!defined("PJ_SCRIPT_PREFIX")) define("PJ_SCRIPT_PREFIX", "carlisting_");
 if (!defined("PJ_TEST_MODE")) define("PJ_TEST_MODE", false);

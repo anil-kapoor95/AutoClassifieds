@@ -17,6 +17,17 @@ if (isset($tpl['status']))
 	</div>
 	<?php
 	pjUtil::printNotice(__('infoListingExtendTitle', true), __('infoListingExtendBody', true));
+	if (isset($_GET['stripe']))
+	{
+		$stripe_msgs = array(
+			'ok' => 'stripe_msg_ok', 'pending' => 'stripe_msg_pending', 'cancel' => 'stripe_msg_cancel',
+			'error' => 'stripe_msg_error', 'mismatch' => 'stripe_msg_mismatch', 'disabled' => 'stripe_msg_disabled'
+		);
+		if (isset($stripe_msgs[$_GET['stripe']]))
+		{
+			pjUtil::printNotice(__('stripe_msg_title', true), __($stripe_msgs[$_GET['stripe']], true));
+		}
+	}
 	?>
 	<div class="form pj-form b10">
 		<p>
@@ -46,6 +57,8 @@ if (isset($tpl['status']))
 		<tbody>
 		<?php
 		$pjPaypal = pjObject::getPlugin('pjPaypal') !== NULL;
+		$pjStripeOn = pjStripe::isEnabled($tpl['option_arr']);
+		$pjPaypalOn = !isset($tpl['option_arr']['o_allow_paypal']) || $tpl['option_arr']['o_allow_paypal'] == 'Yes';
 		foreach ($tpl['period_arr'] as $i => $period)
 		{
 			if ((int) $period['days'] > 0)
@@ -57,7 +70,19 @@ if (isset($tpl['status']))
 						<td><?php echo $period['days']; ?> <?php __('lblDays'); ?></td>
 						<td><?php echo $period['price']; ?> <?php echo $tpl['option_arr']['o_currency']; ?></td>
 						<td>
+							<?php if ($pjPaypalOn) { ?>
 							<button type="button" class="pj-button btnListingPaymentRenew" data-listing_id="<?php echo $_GET['id'];?>" data-period_id="<?php echo $period['id'];?>"><?php __('listing_payment_renew_paypal');?></button>
+							<?php } ?>
+							<?php if ($pjStripeOn) { ?>
+							<form action="<?php echo $_SERVER['PHP_SELF']; ?>?controller=pjAdminListings&amp;action=pjActionStripeCheckout" method="post" style="display:inline-block; margin: 0 0 0 6px;">
+								<input type="hidden" name="stripe_pay" value="1" />
+								<input type="hidden" name="csrf_token" value="<?php echo pjAppController::getCsrfToken(); ?>" />
+								<input type="hidden" name="id" value="<?php echo (int) $_GET['id']; ?>" />
+								<input type="hidden" name="period_id" value="<?php echo (int) $period['id']; ?>" />
+								<input type="submit" value="<?php __('listing_payment_pay_stripe'); ?>" class="pj-button btnStripePay" />
+							</form>
+							<?php } ?>
+							<?php if (!$pjPaypalOn && !$pjStripeOn) { __('listing_payment_no_methods'); } ?>
 						</td>
 					</tr>
 					<?php

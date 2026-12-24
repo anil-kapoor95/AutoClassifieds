@@ -41,11 +41,24 @@ if (isset($tpl['status']))
 						<tbody>
 	
 				<?php
+				# credentials of a payment method are shown only when that method is set to "Yes"
+				$pay_on = array('paypal' => true, 'stripe' => true);
+				for ($i = 0; $i < $count; $i++)
+				{
+					if ($tpl['arr'][$i]['key'] == 'o_allow_paypal' || $tpl['arr'][$i]['key'] == 'o_allow_stripe')
+					{
+						$parts = explode('::', $tpl['arr'][$i]['value']);
+						$pay_on[substr($tpl['arr'][$i]['key'], 8)] = isset($parts[1]) && $parts[1] == 'Yes';
+					}
+				}
 				for ($i = 0; $i < $count; $i++)
 				{
 					if ($tpl['arr'][$i]['tab_id'] != 2 || (int) $tpl['arr'][$i]['is_visible'] === 0) continue;
+					$pay_grp = NULL;
+					if (strpos($tpl['arr'][$i]['key'], 'o_paypal_') === 0) { $pay_grp = 'paypal'; }
+					elseif (strpos($tpl['arr'][$i]['key'], 'o_stripe_') === 0) { $pay_grp = 'stripe'; }
 					?>
-					<tr class="pj-table-row-odd">
+					<tr class="pj-table-row-odd<?php echo $pay_grp ? ' pj-pay-' . $pay_grp : NULL; ?>"<?php echo $pay_grp && !$pay_on[$pay_grp] ? ' style="display: none"' : NULL; ?>>
 						<td><?php __('opt_' . $tpl['arr'][$i]['key']); ?></td>
 						<td class="tblError" colspan="2">
 							<?php
@@ -61,6 +74,12 @@ if (isset($tpl['status']))
 												<input type="text" name="value-<?php echo $tpl['arr'][$i]['type']; ?>-<?php echo $tpl['arr'][$i]['key']; ?>" class="pj-form-field w200 email" value="<?php echo pjSanitize::html($tpl['arr'][$i]['value']); ?>" />
 											</span>
 											<?php
+											break;
+										case 'o_stripe_secret_key':
+											?><input type="password" autocomplete="new-password" name="value-<?php echo $tpl['arr'][$i]['type']; ?>-<?php echo $tpl['arr'][$i]['key']; ?>" class="pj-form-field w300" value="<?php echo pjSanitize::html($tpl['arr'][$i]['value']); ?>" placeholder="sk_test_..." /><?php
+											break;
+										case 'o_stripe_api_key':
+											?><input type="text" autocomplete="off" name="value-<?php echo $tpl['arr'][$i]['type']; ?>-<?php echo $tpl['arr'][$i]['key']; ?>" class="pj-form-field w300" value="<?php echo pjSanitize::html($tpl['arr'][$i]['value']); ?>" placeholder="pk_test_..." /><?php
 											break;
 										default:
 										    ?><input type="text" name="value-<?php echo $tpl['arr'][$i]['type']; ?>-<?php echo $tpl['arr'][$i]['key']; ?>" class="pj-form-field w200" value="<?php echo pjSanitize::html($tpl['arr'][$i]['value']); ?>" /><?php
@@ -158,6 +177,18 @@ if (isset($tpl['status']))
 	myLabel.btn_delete = "<?php __('btnDelete'); ?>";
 	myLabel.btn_cancel = "<?php __('btnCancel'); ?>";
 	myLabel.email_invalid = "<?php __('cl_email_invalid'); ?>";
+	(function () {
+		function toggle(sel, cls) {
+			var on = sel.value.split('::')[1] == 'Yes';
+			var rows = document.querySelectorAll('tr.' + cls);
+			for (var i = 0; i < rows.length; i++) { rows[i].style.display = on ? '' : 'none'; }
+		}
+		var map = {'o_allow_paypal': 'pj-pay-paypal', 'o_allow_stripe': 'pj-pay-stripe'};
+		Object.keys(map).forEach(function (k) {
+			var sel = document.querySelector('select[name="value-enum-' + k + '"]');
+			if (sel) { sel.addEventListener('change', function () { toggle(sel, map[k]); }); }
+		});
+	})();
 	</script>
 	<?php
 }
