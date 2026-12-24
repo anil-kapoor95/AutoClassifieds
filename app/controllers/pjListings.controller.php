@@ -457,24 +457,11 @@ class pjListings extends pjFront
 				$message .= $_POST['contact_message'] . "\r\n";
 				
 				$pjEmail = new pjEmail();
-				if ($this->option_arr['o_send_email'] == 'smtp' && 
-					$this->option_arr['o_smtp_host'] != '' && 
-					$this->option_arr['o_smtp_port'] != '' &&
-					$this->option_arr['o_smtp_user'] != '' &&
-					$this->option_arr['o_smtp_pass'] != '')
-				{
-					$pjEmail
-						->setTransport('smtp')
-						->setSmtpHost($this->option_arr['o_smtp_host'])
-						->setSmtpPort($this->option_arr['o_smtp_port'])
-						->setSmtpUser($this->option_arr['o_smtp_user'])
-						->setSmtpPass($this->option_arr['o_smtp_pass'])
-					;
-				}
+				pjAppController::applyEmailTransport($pjEmail, $this->option_arr);
 				$pjEmail
 						->setContentType('text/plain')
 						->setSubject($subject)
-						->setFrom($this->getFromEmail());
+						->setFrom($this->getFromEmail($this->option_arr), $this->getFromName($this->option_arr));
 				foreach($admin_arr as $admin_email)
 				{
 					$pjEmail->setTo($admin_email)
@@ -647,23 +634,10 @@ class pjListings extends pjFront
 														$email_data['i18n'][$this->getLocaleId()]['new_account_message']);
 								
 								$pjEmail = new pjEmail();
-								if ($this->option_arr['o_send_email'] == 'smtp' && 
-									$this->option_arr['o_smtp_host'] != '' && 
-									$this->option_arr['o_smtp_port'] != '' &&
-									$this->option_arr['o_smtp_user'] != '' &&
-									$this->option_arr['o_smtp_pass'] != '')
-								{
-									$pjEmail
-										->setTransport('smtp')
-										->setSmtpHost($this->option_arr['o_smtp_host'])
-										->setSmtpPort($this->option_arr['o_smtp_port'])
-										->setSmtpUser($this->option_arr['o_smtp_user'])
-										->setSmtpPass($this->option_arr['o_smtp_pass'])
-									;
-								}
+								pjAppController::applyEmailTransport($pjEmail, $this->option_arr);
 								
 								$pjEmail
-									->setFrom($this->getFromEmail())
+									->setFrom($this->getFromEmail($this->option_arr), $this->getFromName($this->option_arr))
 									->setSubject($subject);
 								
 								$pjEmail

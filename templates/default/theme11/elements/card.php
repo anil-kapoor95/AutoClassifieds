@@ -32,6 +32,16 @@ if (!empty($v['listing_year']))
 {
 	$year = (!empty($v['listing_month']) ? str_pad($v['listing_month'], 2, '0', STR_PAD_LEFT) . '/' : '') . $v['listing_year'];
 }
+# short plain-text description for the hover panel (CSS clamps it to 3 lines)
+$hover_desc = '';
+if (!empty($v['listing_description']))
+{
+	$hover_desc = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(stripslashes((string) $v['listing_description'])), ENT_QUOTES, 'UTF-8')));
+	if (function_exists('mb_strlen') && mb_strlen($hover_desc, 'UTF-8') > 240)
+	{
+		$hover_desc = rtrim(mb_substr($hover_desc, 0, 240, 'UTF-8')) . '…';
+	}
+}
 $loc = array();
 if (!empty($v['address_city'])) { $loc[] = stripslashes($v['address_city']); }
 if (!empty($v['address_state'])) { $loc[] = stripslashes($v['address_state']); }
@@ -41,6 +51,10 @@ if (!empty($v['address_state'])) { $loc[] = stripslashes($v['address_state']); }
 		<?php
 		?><img src="<?php echo $image; ?>" alt="<?php echo pjSanitize::html($title); ?>" loading="lazy" class="<?php echo $has_photo ? '' : 't11-img-default'; ?>">
 		<?php
+		if ($hover_desc !== '')
+		{
+			?><div class="t11-hoverdesc"><span><?php echo pjSanitize::html($hover_desc); ?></span></div><?php
+		}
 		?>
 		<div class="t11-badges">
 			<?php
@@ -58,6 +72,8 @@ if (!empty($v['address_state'])) { $loc[] = stripslashes($v['address_state']); }
 		if ($price)
 		{
 			?><div class="t11-price"><strong><?php echo $price; ?></strong></div><?php
+		} else {
+			?><div class="t11-price t11-na"><strong><?php __('front_t11_na'); ?></strong></div><?php
 		}
 		?>
 	</div>
@@ -70,9 +86,9 @@ if (!empty($v['address_state'])) { $loc[] = stripslashes($v['address_state']); }
 		}
 		?>
 		<ul class="t11-facts">
-			<?php if ($year) { ?><li><?php echo t11_icon('cal'); ?><b><?php echo pjSanitize::html($year); ?></b></li><?php } ?>
-			<?php if (!empty($v['listing_mileage'])) { ?><li><?php echo t11_icon('gauge'); ?><b><?php echo pjUtil::showMileage($tpl['option_arr']['o_mileage_in'], $v['listing_mileage']); ?></b></li><?php } ?>
-			<?php if (!empty($v['listing_power'])) { ?><li><?php echo t11_icon('bolt'); ?><b><?php echo pjUtil::showPower($tpl['option_arr']['o_power_in'], $v['listing_power']); ?></b></li><?php } ?>
+			<li<?php echo $year ? '' : ' class="t11-na"'; ?>><?php echo t11_icon('cal'); ?><b><?php echo $year ? pjSanitize::html($year) : __('front_t11_na', true); ?></b></li>
+			<li<?php echo !empty($v['listing_mileage']) ? '' : ' class="t11-na"'; ?>><?php echo t11_icon('gauge'); ?><b><?php echo !empty($v['listing_mileage']) ? pjUtil::showMileage($tpl['option_arr']['o_mileage_in'], $v['listing_mileage']) : __('front_t11_na', true); ?></b></li>
+			<li<?php echo !empty($v['listing_power']) ? '' : ' class="t11-na"'; ?>><?php echo t11_icon('bolt'); ?><b><?php echo !empty($v['listing_power']) ? pjUtil::showPower($tpl['option_arr']['o_power_in'], $v['listing_power']) : __('front_t11_na', true); ?></b></li>
 		</ul>
 		<div class="t11-foot">
 			<span class="t11-type"><?php __('front_label_refid'); ?> <?php echo pjSanitize::html(stripslashes($v['listing_refid'])); ?></span>

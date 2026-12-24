@@ -249,10 +249,72 @@ class pjAppController extends pjController
 		echo pjAppController::jsonEncode($arr);
 		exit;
 	}
-	public function getFromEmail()
+	/**
+	 * Sender address used for every email: the "Sender email address" saved on the Email Settings tab
+	 * (option o_email_address). Only when it is empty/invalid the first user's email is used (previous behaviour).
+	 */
+	public function getFromEmail($option_arr = NULL)
 	{
+		if (is_null($option_arr))
+		{
+			$option_arr = isset($this->option_arr) ? $this->option_arr : array();
+		}
+		$email = isset($option_arr['o_email_address']) ? trim($option_arr['o_email_address']) : '';
+		if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL))
+		{
+			return $email;
+		}
 		$arr = pjUserModel::factory()->find(1)->getData();
-		return $arr['email'];
+		return !empty($arr['email']) ? $arr['email'] : $this->getAdminEmail();
+	}
+	
+	/**
+	 * Sender name saved on the Email Settings tab (empty = no name).
+	 */
+	public function getFromName($option_arr = NULL)
+	{
+		if (is_null($option_arr))
+		{
+			$option_arr = isset($this->option_arr) ? $this->option_arr : array();
+		}
+		return isset($option_arr['o_from_name']) ? trim($option_arr['o_from_name']) : '';
+	}
+	
+	/**
+	 * Apply the transport saved on the Email Settings tab (PHP mail() or SMTP incl. security +
+	 * authentication type) to a pjEmail instance. One place for every sender.
+	 */
+	public static function applyEmailTransport($Email, $option_arr)
+	{
+		if (isset($option_arr['o_send_email']) && $option_arr['o_send_email'] == 'smtp')
+		{
+			$secure = (isset($option_arr['o_smtp_secure']) && in_array($option_arr['o_smtp_secure'], array('ssl', 'tls'))) ? $option_arr['o_smtp_secure'] : '';
+			$auth = (isset($option_arr['o_smtp_auth']) && in_array($option_arr['o_smtp_auth'], array('CRAM-MD5', 'LOGIN', 'PLAIN'))) ? $option_arr['o_smtp_auth'] : 'LOGIN';
+			$user = isset($option_arr['o_smtp_user']) ? trim($option_arr['o_smtp_user']) : '';
+			$Email
+				->setTransport('smtp')
+				->setSmtpHost(isset($option_arr['o_smtp_host']) ? trim($option_arr['o_smtp_host']) : '')
+				->setSmtpPort(isset($option_arr['o_smtp_port']) ? $option_arr['o_smtp_port'] : 25)
+				->setSmtpSecure($secure)
+				->setSmtpUser($user)
+				->setSmtpPass(isset($option_arr['o_smtp_pass']) ? $option_arr['o_smtp_pass'] : '')
+				->setSmtpAuthType($auth);
+			if ($user !== '' && filter_var($user, FILTER_VALIDATE_EMAIL))
+			{
+				$Email->setSender($user);
+			}
+		}
+		return $Email;
+	}
+	
+	public function getAdminEmail()
+	{
+		$arr = pjUserModel::factory()
+			->findAll()
+			->orderBy("t1.id ASC")
+			->limit(1)
+			->getData();
+		return !empty($arr) ? (!empty($arr[0]['email']) ? $arr[0]['email'] : null) : null;
 	}
 	public function getLocaleId()
 	{

@@ -145,21 +145,11 @@ class pjAdmin extends pjAppController
 				$user = $user[0];
 				
 				$Email = new pjEmail();
+				pjAppController::applyEmailTransport($Email, $this->option_arr);
 				$Email
 					->setTo($user['email'])
-					->setFrom($user['email'])
+					->setFrom($this->getFromEmail($this->option_arr), $this->getFromName($this->option_arr))
 					->setSubject(__('emailForgotSubject', true));
-				
-				if ($this->option_arr['o_send_email'] == 'smtp')
-				{
-					$Email
-						->setTransport('smtp')
-						->setSmtpHost($this->option_arr['o_smtp_host'])
-						->setSmtpPort($this->option_arr['o_smtp_port'])
-						->setSmtpUser($this->option_arr['o_smtp_user'])
-						->setSmtpPass($this->option_arr['o_smtp_pass'])
-					;
-				}
 				
 				$body = str_replace(
 					array('{Name}', '{Password}'),

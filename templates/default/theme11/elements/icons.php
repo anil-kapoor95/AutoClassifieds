@@ -2,6 +2,29 @@
 /**
  * Theme 11 - inline SVG icons (no external files, no hardcoded text).
  */
+if (!function_exists('t11_icon_library'))
+{
+	// curated Lucide icon set (ISC licence, see LICENSE-lucide.txt) the admin can pick the header badge icon from
+	function t11_icon_library()
+	{
+		static $lib = NULL;
+		if ($lib === NULL)
+		{
+			$lib = include dirname(__FILE__) . '/icon_library.php';
+		}
+		return $lib;
+	}
+	function t11_logo_icons()
+	{
+		return array_keys(t11_icon_library());
+	}
+	function t11_logo_svg($name, $class = 't11-i')
+	{
+		$lib = t11_icon_library();
+		$p = isset($lib[$name]) ? $lib[$name] : $lib['car'];
+		return '<svg class="' . htmlspecialchars($class, ENT_QUOTES, 'UTF-8') . '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' . $p . '</svg>';
+	}
+}
 if (!function_exists('t11_icon'))
 {
 	function t11_icon($name, $class = 't11-i')

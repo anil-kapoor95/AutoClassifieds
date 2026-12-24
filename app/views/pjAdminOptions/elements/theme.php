@@ -60,6 +60,9 @@ if ($selected_theme == 'theme11')
 		3 => array('lblT11TabHighlights', array('active' => 'lblT11HintActive', 'inactive' => 'lblT11HintInactive'))
 	);
 	$col_labels = array('header' => 'lblT11ColHeader', 'page' => 'lblT11ColPage', 'card' => 'lblT11ColCard', 'heading' => 'lblT11ColHeading', 'body' => 'lblT11ColBody', 'accent' => 'lblT11ColAccent', 'button' => 'lblT11ColButton', 'button_hover' => 'lblT11ColButtonHover', 'active' => 'lblT11ColActive', 'inactive' => 'lblT11ColInactive');
+	include_once PJ_INSTALL_PATH . 'templates/default/theme11/elements/icons.php';
+	$show_logo = !isset($o['o_t11_show_logo']) || $o['o_t11_show_logo'] != 'No';
+	$cur_logo = isset($o['o_t11_logo_icon']) && in_array($o['o_t11_logo_icon'], t11_logo_icons(), true) ? $o['o_t11_logo_icon'] : 'car';
 	$enums = array(
 		'font' => array('lbl' => 'lblT11Font', 'def' => 'system', 'opts' => array('system' => 'lblT11FontSystem', 'georgia' => 'lblT11FontGeorgia', 'trebuchet' => 'lblT11FontTrebuchet', 'verdana' => 'lblT11FontVerdana')),
 		'btn_shape' => array('lbl' => 'lblT11ButtonShape', 'def' => 'rounded', 'opts' => array('square' => 'lblT11ShapeSquare', 'rounded' => 'lblT11ShapeRounded', 'pill' => 'lblT11ShapePill')),
@@ -131,6 +134,32 @@ if ($selected_theme == 'theme11')
 		#t11DesignPanel .t11a-shp.on{border-color:#1a2f4b;box-shadow:0 0 0 4px #e3e8ef}
 		#t11DesignPanel .t11a-shp i{display:block;height:44px;margin-bottom:10px;background:#f4f3f2;border:3px solid #9aa1ab;box-sizing:border-box}
 		#t11DesignPanel .t11a-opts .t11a-hidesel{display:none}
+		#t11DesignPanel .t11a-logoblk{margin-top:18px;margin-bottom:6px}
+		#t11DesignPanel .t11a-showlogo{display:flex;align-items:center;gap:8px;font-weight:bold;margin-bottom:12px;cursor:pointer}
+		#t11DesignPanel .t11a-logoblk.off .t11a-dd,#t11DesignPanel .t11a-logoblk.off .t11a-lbl{opacity:.45;pointer-events:none}
+		#t11Widget .nv .br.off{display:none}
+		#t11DesignPanel .t11a-logoblk .t11a-lbl{display:block;margin-bottom:8px}
+		#t11DesignPanel .t11a-dd{position:relative;display:inline-block}
+		#t11DesignPanel .t11a-ddbtn{display:flex;align-items:center;gap:10px;min-width:220px;background:#fff;border:2px solid #e4e6e8;border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit;color:#1a2f4b;font-weight:bold;outline:0;text-align:left}
+		#t11DesignPanel .t11a-ddbtn:hover,#t11DesignPanel .t11a-ddbtn[aria-expanded=true]{border-color:#1a2f4b}
+		#t11DesignPanel .t11a-ddname{flex:1}
+		#t11DesignPanel .t11a-ddcar{color:#777;font-size:12px}
+		#t11DesignPanel .t11a-svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+		#t11DesignPanel .t11a-ddpanel{position:absolute;z-index:30;top:100%;left:0;margin-top:6px;width:380px;max-width:calc(100vw - 48px);background:#fff;border:1px solid #d5d8dc;border-radius:12px;box-shadow:0 12px 32px rgba(20,30,45,.2);padding:10px;box-sizing:border-box}
+		#t11DesignPanel .t11a-ddpanel[hidden]{display:none}
+		#t11DesignPanel .t11a-ddsearch{width:100%;box-sizing:border-box;margin-bottom:8px}
+		#t11DesignPanel .t11a-ddgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-height:240px;overflow-y:auto;padding:2px}
+		#t11DesignPanel .t11a-ico{display:flex;align-items:center;justify-content:center;height:44px;width:auto;padding:0;background:#fff;border:2px solid transparent;border-radius:8px;cursor:pointer;color:#444;outline:0}
+		#t11DesignPanel .t11a-ico[hidden]{display:none}
+		#t11DesignPanel .t11a-ico:hover{background:#f1f3f6}
+		#t11DesignPanel .t11a-ico.on{border-color:#1a2f4b;color:#1a2f4b;background:#e3e8ef}
+		#t11DesignPanel .t11a-ddnone{padding:14px;text-align:center;color:#777;font-size:13px}
+		@media (max-width:600px){
+			#t11DesignPanel .t11a-dd{display:block}
+			#t11DesignPanel .t11a-ddbtn{width:100%;min-width:0;box-sizing:border-box}
+			#t11DesignPanel .t11a-ddpanel{width:100%;max-width:none;left:0;right:0}
+			#t11DesignPanel .t11a-ddgrid{grid-template-columns:repeat(5,1fr);max-height:220px}
+		}
 		#t11DesignPanel .t11a-actions{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
 		#t11DesignPanel .t11a-reset{background:#fff;color:#444;border:1px solid #c9cdd0;border-radius:4px;padding:6px 14px;font-size:13px;cursor:pointer}
 		#t11DesignPanel .t11a-note{font-size:12px;color:#7a8088;margin-top:8px}
@@ -231,6 +260,22 @@ if ($selected_theme == 'theme11')
 						}
 						?>
 					</div>
+					<div class="t11a-opts t11a-logoblk" data-g="4">
+						<div class="t11a-tilewrap"><label class="t11a-showlogo"><input type="checkbox" name="t11_show_logo" id="t11_show_logo" value="1"<?php echo $show_logo ? ' checked="checked"' : NULL; ?> /> <?php __('lblT11ShowLogo'); ?></label>
+							<span class="t11a-lbl"><?php __('lblT11LogoIcon'); ?></span>
+							<input type="hidden" name="t11_logo_icon" id="t11_logo_icon" value="<?php echo pjSanitize::html($cur_logo); ?>" />
+							<div class="t11a-dd" id="t11IconDd">
+								<button type="button" class="t11a-ddbtn" aria-haspopup="true" aria-expanded="false"><span class="t11a-ddcur"><?php echo t11_logo_svg($cur_logo, 't11a-svg'); ?></span><span class="t11a-ddname"><?php echo pjSanitize::html($cur_logo); ?></span><span class="t11a-ddcar">&#9662;</span></button>
+								<div class="t11a-ddpanel" hidden>
+									<input type="text" class="pj-form-field t11a-ddsearch" placeholder="<?php echo pjSanitize::html(__('lblT11IconSearch', true)); ?>" autocomplete="off" />
+									<div class="t11a-ddgrid">
+										<?php foreach (t11_logo_icons() as $ik) { ?><button type="button" class="t11a-ico<?php echo $ik === $cur_logo ? ' on' : NULL; ?>" data-val="<?php echo $ik; ?>" title="<?php echo $ik; ?>"><?php echo t11_logo_svg($ik, 't11a-svg'); ?></button><?php } ?>
+									</div>
+									<div class="t11a-ddnone" hidden><?php __('lblT11IconNone'); ?></div>
+								</div>
+							</div>
+						</div>
+					</div>
 					<div class="t11a-actions">
 						<input type="button" class="pj-button t11-save" value="<?php __('btnT11Save', false, true); ?>" />
 						<button type="button" class="t11a-reset t11-reset"><?php __('btnT11Reset'); ?></button>
@@ -283,7 +328,8 @@ if ($selected_theme == 'theme11')
 				widget.style.setProperty('--rad', CORNERS[enumI('card_corners').value] || '16px');
 				widget.style.setProperty('--fit', enumI('image_fit').value);
 				widget.style.setProperty('--bw', enumI('border_width').value + 'px');
-				widget.style.fontFamily = FONTS[enumI('font').value] || FONTS.system;
+				var ib = root.querySelector('.t11a-ico.on svg'), bs = document.querySelector('#t11Widget .br svg');
+				if (ib && bs) { bs.innerHTML = ib.innerHTML; }
 				$all('.t11a-big').forEach(function (b) { var p = b.querySelector('.t11a-pick'); b.style.background = S[KEYS.indexOf(p.getAttribute('data-key'))]; });
 				Object.keys(PAIRS).forEach(function (i) {
 					var p = PAIRS[i], fg = p[0] < 0 ? '#ffffff' : S[p[0]], r = ratio(fg, S[p[1]]);
@@ -324,9 +370,33 @@ if ($selected_theme == 'theme11')
 			$all('.t11-enum').forEach(function (s) { s.onchange = function () { syncTiles(); refresh(); }; });
 			$all('.t11a-shp').forEach(function (t) { t.onclick = function (e) { e.preventDefault(); enumI(t.getAttribute('data-key')).value = t.getAttribute('data-val'); syncTiles(); refresh(); }; });
 			syncTiles();
+			(function () {
+				var dd = document.getElementById('t11IconDd'), hid = document.getElementById('t11_logo_icon');
+				if (!dd) { return; }
+				var btn = dd.querySelector('.t11a-ddbtn'), panel = dd.querySelector('.t11a-ddpanel'), q = dd.querySelector('.t11a-ddsearch'), none = dd.querySelector('.t11a-ddnone');
+				function filter() { var v = q.value.toLowerCase().replace(/^\s+|\s+$/g, ''), n = 0; $all('#t11IconDd .t11a-ico').forEach(function (b) { var m = !v || b.getAttribute('data-val').indexOf(v) > -1; b.hidden = !m; if (m) { n++; } }); none.hidden = n > 0; }
+				function setOpen(o) { panel.hidden = !o; btn.setAttribute('aria-expanded', o ? 'true' : 'false'); if (o) { q.value = ''; filter(); q.focus(); var on = dd.querySelector('.t11a-ico.on'); if (on) { on.scrollIntoView({block: 'nearest'}); } } }
+				window.t11SetLogo = function (val) {
+					hid.value = val;
+					$all('#t11IconDd .t11a-ico').forEach(function (b) { b.className = 't11a-ico' + (b.getAttribute('data-val') === val ? ' on' : ''); });
+					var on = dd.querySelector('.t11a-ico.on svg');
+					if (on) { dd.querySelector('.t11a-ddcur').innerHTML = on.outerHTML; }
+					dd.querySelector('.t11a-ddname').textContent = val;
+					refresh();
+				};
+				var sw = document.getElementById('t11_show_logo'), blk = dd.closest('.t11a-logoblk');
+				function applyShow() { var on = sw.checked; if (on) { blk.classList.remove('off'); } else { blk.classList.add('off'); } btn.disabled = !on; if (!on) { setOpen(false); } var br = document.querySelector('#t11Widget .br'); if (br) { if (on) { br.classList.remove('off'); } else { br.classList.add('off'); } } }
+				sw.onchange = applyShow; applyShow();
+				btn.onclick = function () { setOpen(panel.hidden); };
+				q.oninput = filter;
+				$all('#t11IconDd .t11a-ico').forEach(function (b) { b.onclick = function () { window.t11SetLogo(b.getAttribute('data-val')); setOpen(false); btn.focus(); }; });
+				document.addEventListener('click', function (e) { if (!dd.contains(e.target)) { setOpen(false); } });
+				document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { setOpen(false); btn.focus(); } });
+			})();
 			root.querySelector('.t11-reset').onclick = function () {
 				PALS.forEach(function (p) { if (p.id === 'coral') { setAll(p.c); } });
 				$all('.t11-enum').forEach(function (s) { s.value = s.getAttribute('data-def'); });
+				if (window.t11SetLogo) { window.t11SetLogo('car'); var sw2 = document.getElementById('t11_show_logo'); sw2.checked = true; sw2.onchange(); }
 				syncTiles();
 				refresh();
 			};

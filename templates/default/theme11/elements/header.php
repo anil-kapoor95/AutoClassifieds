@@ -22,10 +22,14 @@ if (!isset($_GET['source']))
 		$u_search   = $path . '/' . $tpl['option_arr']['o_seo_search_page'];
 		$u_compare  = $path . '/' . $tpl['option_arr']['o_seo_compare_page'];
 	}
+	$brand_icon = isset($tpl['option_arr']['o_t11_logo_icon']) && in_array($tpl['option_arr']['o_t11_logo_icon'], t11_logo_icons(), true) ? $tpl['option_arr']['o_t11_logo_icon'] : 'car';
 	$act = isset($_GET['action']) ? $_GET['action'] : '';
 	?>
 	<nav class="t11-nav" role="navigation">
-		<a class="t11-brand" href="<?php echo $u_home; ?>"><?php echo t11_icon('car', 't11-i t11-i-brand'); ?></a>
+		<?php if (!isset($tpl['option_arr']['o_t11_show_logo']) || $tpl['option_arr']['o_t11_show_logo'] != 'No') { ?>
+		<a class="t11-brand" href="<?php echo $u_home; ?>"><?php echo t11_logo_svg($brand_icon, 't11-i t11-i-brand'); ?></a>
+		<?php } ?>
+
 		<ul class="t11-tabs">
 			<li<?php echo in_array($act, array('pjActionCars', 'pjActionView')) ? ' class="active"' : NULL; ?>><a href="<?php echo $u_home; ?>"><?php echo t11_icon('home'); ?><span><?php __('front_menu_home'); ?></span></a></li>
 			<li<?php echo $act == 'pjActionSearch' ? ' class="active"' : NULL; ?>><a href="<?php echo $u_search; ?>"><?php echo t11_icon('search'); ?><span><?php __('front_menu_search'); ?></span></a></li>
@@ -42,23 +46,39 @@ if (!isset($_GET['source']))
 			}
 			if (isset($tpl['locale_arr']) && count($tpl['locale_arr']) > 1)
 			{
+				# flag of a language: custom uploaded flag first, otherwise the framework flag set (same logic as the Property script)
+				$t11_flag = function ($locale)
+				{
+					if (!empty($locale['flag']) && is_file(PJ_INSTALL_PATH . $locale['flag']))
+					{
+						return PJ_INSTALL_FOLDER . $locale['flag'];
+					}
+					if (!empty($locale['file']) && is_file(PJ_FRAMEWORK_LIBS_PATH . 'pj/img/flags/' . $locale['file']))
+					{
+						return PJ_INSTALL_FOLDER . PJ_FRAMEWORK_LIBS_PATH . 'pj/img/flags/' . $locale['file'];
+					}
+					return '';
+				};
 				$selected_title = '';
+				$selected_flag = '';
 				foreach ($tpl['locale_arr'] as $locale)
 				{
 					if ($controller->getLocaleId() == $locale['id'])
 					{
 						$selected_title = pjSanitize::html($locale['title']);
+						$selected_flag = $t11_flag($locale);
 					}
 				}
 				?>
 				<div class="dropdown t11-lang">
-					<a class="t11-chip dropdown-toggle" aria-expanded="false" role="button" data-pj-toggle="dropdown" href="#"><?php echo t11_icon('globe'); ?><span><?php echo $selected_title; ?></span> <span class="caret"></span></a>
+					<a class="t11-chip dropdown-toggle" aria-expanded="false" role="button" data-pj-toggle="dropdown" href="#"><?php echo $selected_flag != '' ? '<img class="t11-flag" src="' . $selected_flag . '" alt="">' : t11_icon('globe'); ?><span><?php echo $selected_title; ?></span> <span class="caret"></span></a>
 					<ul class="dropdown-menu dropdown-menu-right" role="menu">
 						<?php
 						foreach ($tpl['locale_arr'] as $locale)
 						{
+							$flag = $t11_flag($locale);
 							?>
-							<li role="presentation"><a role="menuitem" href="<?php echo $_SERVER['SCRIPT_NAME']; ?>?controller=pjFront&amp;action=pjActionSetLocale&amp;locale=<?php echo (int) $locale['id']; ?><?php echo $ifr; ?>"><?php echo pjSanitize::html($locale['title']); ?></a></li>
+							<li role="presentation"<?php echo $controller->getLocaleId() == $locale['id'] ? ' class="active"' : NULL; ?>><a role="menuitem" href="<?php echo $_SERVER['SCRIPT_NAME']; ?>?controller=pjFront&amp;action=pjActionSetLocale&amp;locale=<?php echo (int) $locale['id']; ?><?php echo $ifr; ?>"><?php echo $flag != '' ? '<img class="t11-flag" src="' . $flag . '" alt="">' : ''; ?><span><?php echo pjSanitize::html($locale['title']); ?></span></a></li>
 							<?php
 						}
 						?>

@@ -302,23 +302,9 @@ class pjAdminUsers extends pjAdmin
 									$email_data['i18n'][$this->getLocaleId()]['active_account_message']);
 						
 							$pjEmail = new pjEmail();
-							if ($this->option_arr['o_send_email'] == 'smtp' &&
-									$this->option_arr['o_smtp_host'] != '' &&
-									$this->option_arr['o_smtp_port'] != '' &&
-									$this->option_arr['o_smtp_user'] != '' &&
-									$this->option_arr['o_smtp_pass'] != '')
-							{
-								$pjEmail
-								->setTransport('smtp')
-								->setSmtpHost($this->option_arr['o_smtp_host'])
-								->setSmtpPort($this->option_arr['o_smtp_port'])
-								->setSmtpUser($this->option_arr['o_smtp_user'])
-								->setSmtpPass($this->option_arr['o_smtp_pass'])
-								->setSender($this->option_arr['o_smtp_user'])
-								;
-							}
+							pjAppController::applyEmailTransport($pjEmail, $this->option_arr);
 							$pjEmail
-								->setFrom($this->getFromEmail())
+								->setFrom($this->getFromEmail($this->option_arr), $this->getFromName($this->option_arr))
 								->setSubject($subject)
 								->setTo($user['email'])
 								->send($message);
@@ -380,23 +366,9 @@ class pjAdminUsers extends pjAdmin
 								$email_data['i18n'][$this->getLocaleId()]['active_account_message']);
 						
 						$pjEmail = new pjEmail();
-						if ($this->option_arr['o_send_email'] == 'smtp' &&
-								$this->option_arr['o_smtp_host'] != '' &&
-								$this->option_arr['o_smtp_port'] != '' &&
-								$this->option_arr['o_smtp_user'] != '' &&
-								$this->option_arr['o_smtp_pass'] != '')
-						{
-							$pjEmail
-								->setTransport('smtp')
-								->setSmtpHost($this->option_arr['o_smtp_host'])
-								->setSmtpPort($this->option_arr['o_smtp_port'])
-								->setSmtpUser($this->option_arr['o_smtp_user'])
-								->setSmtpPass($this->option_arr['o_smtp_pass'])
-								->setSender($this->option_arr['o_smtp_user'])
-							;
-						}
+						pjAppController::applyEmailTransport($pjEmail, $this->option_arr);
 						$pjEmail
-							->setFrom($this->getFromEmail())
+							->setFrom($this->getFromEmail($this->option_arr), $this->getFromName($this->option_arr))
 							->setSubject($subject)
 							->setTo($arr['email'])
 							->send($message);

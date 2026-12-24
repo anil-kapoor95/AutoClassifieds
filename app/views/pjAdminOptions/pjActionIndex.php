@@ -41,21 +41,8 @@ if (isset($tpl['status']))
 				for ($i = 0; $i < $count; $i++)
 				{
 					if ($tpl['arr'][$i]['tab_id'] != 1 || (int) $tpl['arr'][$i]['is_visible'] === 0 || $tpl['arr'][$i]['key']=='o_website_seo') continue;
-					$rowClass = NULL;
-					$rowStyle = NULL;
-					if (in_array($tpl['arr'][$i]['key'], array('o_smtp_host', 'o_smtp_port', 'o_smtp_user', 'o_smtp_pass')))
-					{
-						$rowClass = " boxSmtp";
-						$rowStyle = "display: none";
-						switch ($tpl['option_arr']['o_send_email'])
-						{
-							case 'smtp':
-								$rowStyle = NULL;
-								break;
-						}
-					}
 					?>
-					<tr class="pj-table-row-odd<?php echo $rowClass; ?>" style="<?php echo $rowStyle; ?>">
+					<tr class="pj-table-row-odd">
 						<td><?php __('opt_' . $tpl['arr'][$i]['key']); ?></td>
 						<td>
 							<?php
